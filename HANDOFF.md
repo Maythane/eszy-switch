@@ -25,28 +25,36 @@ Goal: switch the input of one monitor between a MacBook Air and a Windows PC wit
 - `m1ddc set input 17` switches the monitor to the PC. The Mac still sees the display afterwards, so there is no hotplug drop and the Mac did not sleep.
 - After that, `m1ddc set input 15` from the Mac does nothing, and `get input` fails with `DDC communication failure: no valid reply`. The monitor only accepts DDC from the input it is currently showing, so the switch back to the Mac has to come from the PC.
 
-## NEXT: Windows test (run on the PC, in Git Bash, inside this repo)
+## Test results from the PC (Windows, 2026-12-19)
+
+Setup that works (Git Bash, inside this repo). The `-x64` zip URL returns 404, and Git Bash on this PC has no `unzip`:
 
 ```bash
-curl -L -o cmm.zip https://www.nirsoft.net/utils/controlmymonitor-x64.zip
-unzip -o cmm.zip ControlMyMonitor.exe && rm cmm.zip
+curl -L -A "Mozilla/5.0" -o cmm.zip https://www.nirsoft.net/utils/controlmymonitor.zip
+/c/Windows/System32/tar.exe -xf cmm.zip ControlMyMonitor.exe && rm cmm.zip
 export MSYS_NO_PATHCONV=1
 ./ControlMyMonitor.exe /smonitors monitors.txt
 ./ControlMyMonitor.exe /stext vcp.txt
-cat monitors.txt
-grep -iE "^VCP Code *: 60" -A6 vcp.txt
-# While the monitor is showing the PC:
-./ControlMyMonitor.exe /SetValue Primary 60 15
+# Both files are UTF-16, so plain grep finds nothing:
+iconv -f UTF-16 -t UTF-8 vcp.txt | tr -d '\r' | grep -iE "VCP Code *: 60" -A6
+# Single quotes: inside double quotes bash turns \ into \ and the monitor name is wrong.
+./ControlMyMonitor.exe /SetValue '\.\DISPLAY1\Monitor0' 60 15
 ```
 
-If `Primary` does not work, use the monitor string from `monitors.txt`, for example `"\\.\DISPLAY1\Monitor0"`.
+1. `monitors.txt`: device `\.\DISPLAY1\Monitor0`, name `Mi Monitor`, short ID `XMI3001`, adapter `AMD Radeon RX 9060 XT`.
+2. VCP 60 `Input Select`: Read+Write, current value `17`, possible values `17, 15`.
+3. Yes. `/SetValue "\.\DISPLAY1\Monitor0" 60 15` switches the monitor to the Mac (tested from PowerShell). The first try from Git Bash did nothing because of the double-quote problem above. `Primary` as the monitor name was not tested.
+4. Not tested yet: the MacBook lid was open during the test, so macOS had two displays. Repeat with the lid closed.
+5. GPU: AMD Radeon RX 9060 XT.
 
-Record the answers below, then commit and push (do not commit `ControlMyMonitor.exe`, `monitors.txt` or `vcp.txt`):
+Other notes:
+- `/GetValue` returns the value as the process exit code, and `0` when the monitor does not answer. Read it from PowerShell with `Start-Process -Wait -PassThru`; Git Bash `$?` gave `0`.
+- DDC writes from the PC work (brightness VCP `10` was set and read back).
+- Both directions work by DDC, so the joystick fallback is not needed.
 
-1. Contents of `monitors.txt`:
-2. VCP 60 block from `vcp.txt` (current value and possible values):
-3. Did `/SetValue ... 60 15` switch the monitor to the Mac?
-4. When the monitor came back to the Mac, were the windows still in place?
-5. PC GPU (NVIDIA, AMD or Intel):
+## NEXT
 
-If the PC cannot switch the monitor back to the Mac, the fallback is to keep the Mac hotkey for going to the PC and use the joystick for coming back. That decision is still open.
+1. Add `windows/switch-to-mac.bat` (or a `.lnk` with `Ctrl+Alt+S`) running `ControlMyMonitor.exe /SetValue "\.\DISPLAY1\Monitor0" 60 15`.
+2. Add `mac/switch-to-pc.sh` running `/opt/homebrew/bin/m1ddc set input 17`, bound in Shortcuts.
+3. Add `README.md` with setup steps for both machines.
+4. Repeat test 4 with the MacBook lid closed.
