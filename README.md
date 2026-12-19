@@ -5,7 +5,7 @@
 | เครื่อง | hotkey | ผล |
 |---|---|---|
 | Mac | `Ctrl+Option+Cmd+S` | สลับจอไป PC (`m1ddc set input 17`) |
-| PC | `Ctrl+Alt+S` | สลับจอไป Mac (`ControlMyMonitor /SetValue XMI3001 60 15`) |
+| PC | `Ctrl+Alt+Shift+S` | สลับจอไป Mac (`ControlMyMonitor /SetValue XMI3001 60 15`) |
 
 จอรุ่นนี้รับคำสั่ง DDC จากเครื่องที่กำลังแสดงบนจออยู่เท่านั้น แต่ละเครื่องจึงสั่งได้ทางเดียว คือสลับไปอีกเครื่อง
 
@@ -40,7 +40,7 @@ Expand-Archive -Force "$dir\cmm.zip" $dir; Remove-Item "$dir\cmm.zip"
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\Switch to Mac.lnk")
 $lnk.TargetPath  = "$dir\ControlMyMonitor.exe"
 $lnk.Arguments   = "/SetValue XMI3001 60 15"
-$lnk.Hotkey      = "CTRL+ALT+S"
+$lnk.Hotkey      = "CTRL+ALT+SHIFT+S"
 $lnk.WindowStyle = 7
 $lnk.Save()
 ```
@@ -50,6 +50,30 @@ $lnk.Save()
 ถ้าใช้ `XMI3001` ไม่ได้ ให้เปลี่ยนเป็น `\\.\DISPLAY1\Monitor0` (ใช้ backslash 2 ตัวข้างหน้า) ดูชื่อ monitor ที่ถูกต้องได้จากคำสั่ง `ControlMyMonitor.exe /smonitors monitors.txt`
 
 Windows รับ hotkey ของไฟล์ `.lnk` เฉพาะไฟล์ที่อยู่บน Desktop หรือใน Start Menu เท่านั้น หลังสร้าง shortcut แล้ว hotkey อาจยังไม่ทำงานจนกว่าจะ sign out แล้ว sign in ใหม่ 1 ครั้ง
+
+### แอป tray: EszySwitch (Windows)
+
+ใน Windows ปรับความสว่างของจอภายนอกไม่ได้ แอปนี้จึงปรับผ่าน DDC/CI ให้แทน ตั้งค่าได้ดังนี้:
+
+- ความสว่าง, contrast, volume, color temp (6500K / 9300K / User พร้อม R/G/B) และภาษา OSD
+- โหมดภาพ STD / Reading / Movie / Game / Night ที่แอปเก็บเอง เพราะโหมดในเมนูจอสั่งผ่าน DDC ไม่ได้ ปรับค่าแล้วบันทึกทับโหมดได้ ค่าจะอยู่ใน `%APPDATA%\EszySwitch\modes.txt`
+- ปุ่ม Switch to Mac, ปิดจอ และ reset
+
+ปุ่มลัด:
+
+- `Fn+F1` / `Fn+F2`: ลด/เพิ่มความสว่าง
+- `Ctrl+Alt+Shift+M`: เปิดหน้าต่าง
+- `Ctrl+Alt+Shift+↑` / `↓`: เพิ่ม/ลดความสว่าง
+
+Build ด้วย `windows\build.bat` ซึ่งใช้ `csc.exe` ที่มากับ Windows ไม่ต้องติดตั้ง .NET SDK จะได้ไฟล์ `windows\EszySwitch.exe`
+
+ถ้าต้องการให้แอปเปิดเองตอน login ให้รันคำสั่งนี้:
+
+```powershell
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name EszySwitch -Value "`"$PWD\windows\EszySwitch.exe`""
+```
+
+ก่อน build ใหม่ต้องปิดแอปจาก tray ก่อน เพราะ exe ที่กำลังรันอยู่ถูกเขียนทับไม่ได้
 
 ## ข้อมูลอ้างอิง
 
