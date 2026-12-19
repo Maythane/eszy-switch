@@ -20,12 +20,20 @@
    brew install m1ddc
    m1ddc get input   # ตอนจอแสดง Mac อยู่ ต้องได้ 15
    ```
-2. เปิดแอป Shortcuts ไปที่ Settings > Advanced แล้วเปิด **Allow Running Scripts**
-3. สร้าง shortcut ใหม่ชื่อ `Switch to PC` เพิ่ม action **Run Shell Script** แล้วใส่คำสั่ง:
+2. สร้างแอป `Switch to PC` สำหรับคลิกเปิด จากนั้นเปิดได้จาก Spotlight หรือลากไปวางที่ Dock:
+   ```bash
+   mkdir -p ~/Applications
+   osacompile -o ~/Applications/"Switch to PC.app" -e 'do shell script "/opt/homebrew/bin/m1ddc set input 17"'
+   ```
+
+ถ้าอยากใช้ hotkey ด้วย ให้ทำข้อ 3–5 ต่อ ถ้าไม่ใช้ข้ามไปได้
+
+3. เปิดแอป Shortcuts ไปที่ Settings > Advanced แล้วเปิด **Allow Running Scripts**
+4. สร้าง shortcut ใหม่ชื่อ `Switch to PC` เพิ่ม action **Run Shell Script** แล้วใส่คำสั่ง:
    ```
    /opt/homebrew/bin/m1ddc set input 17
    ```
-4. เปิดแผง ⓘ (Shortcut Details) เลือก **Add Keyboard Shortcut** แล้วกด `Ctrl+Option+Cmd+S`
+5. เปิดแผง ⓘ (Shortcut Details) เลือก **Add Keyboard Shortcut** แล้วกด `Ctrl+Option+Cmd+S`
 
 ## Windows
 
